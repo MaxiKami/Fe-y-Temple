@@ -1,86 +1,168 @@
-"""Fondo del video: clip vertical gratuito de Pexels (si hay PEXELS_API_KEY) o,
-si no, un degradado animado generado localmente."""
+"""Fondo del Short: una escena ilustrada en el estilo de Fe & Temple
+(vector plano, sol con resplandor, rayos finos, colinas o agua por capas, imagen fija),
+con una paleta distinta en cada video. Si subes videos .mp4 propios al
+repositorio (carpeta fondos/ o sueltos), se usan esos en su lugar."""
+import glob
 import math
-import os
 import random
 from pathlib import Path
 
-import requests
 from PIL import Image, ImageDraw, ImageFilter
 
+RAIZ = Path(__file__).resolve().parent
+if not (RAIZ / "config.json").exists():
+    RAIZ = RAIZ.parent
+
+W, H = 1080, 1920          # tamaño final del Short (imagen fija)
+S = 2                      # sobremuestreo para bordes suaves
+
+
+def _hex(h):
+    h = h.lstrip("#")
+    return tuple(int(h[i:i + 2], 16) for i in (0, 2, 4))
+
+
+# cielo arriba, cielo abajo, sol, rayos, capas de colinas (de lejos a cerca), extra
 PALETAS = [
-    ((10, 18, 48), (196, 140, 60)),    # noche azul -> dorado
-    ((30, 12, 46), (226, 120, 90)),    # púrpura -> atardecer
-    ((6, 40, 52), (120, 190, 180)),    # mar profundo -> turquesa
-    ((20, 24, 20), (200, 170, 110)),   # bosque -> trigo
-    ((14, 14, 30), (120, 130, 210)),   # cielo nocturno
+    {"nombre": "atardecer púrpura", "cielo": ("#3b2d63", "#d4945e"), "sol": "#f7d48c",
+     "rayos": "#ffe2a8", "capas": ["#5a3f78", "#3f2b5e", "#2a1c42"], "extra": "agua"},
+    {"nombre": "terracota", "cielo": ("#b99a78", "#e9b680"), "sol": "#f5d08a",
+     "rayos": "#f7dca0", "capas": ["#c2643a", "#94432a", "#63301f"], "extra": "dunas"},
+    {"nombre": "amanecer naranja", "cielo": ("#f07e45", "#fcd88f"), "sol": "#fff2bf",
+     "rayos": "#fff0c4", "capas": ["#ec8a4f", "#cf6a3a", "#a94f2c"], "extra": "agua"},
+    {"nombre": "océano", "cielo": ("#a8dcf2", "#4f93d1"), "sol": "#fff7da",
+     "rayos": "#ffffff", "capas": ["#3f7cc4", "#2c5ea8", "#1d438a"], "extra": "olas"},
+    {"nombre": "noche lavanda", "cielo": ("#2c2257", "#8c76c4"), "sol": "#f4ecff",
+     "rayos": "#e8dcff", "capas": ["#5a479a", "#3f317a", "#2a2058"], "extra": "estrellas"},
+    {"nombre": "bosque", "cielo": ("#24392e", "#7d9b72"), "sol": "#eef3cf",
+     "rayos": "#f2f6d8", "capas": ["#3b5a44", "#2a4332", "#1a2c21"], "extra": "luciernagas"},
+    {"nombre": "dorado", "cielo": ("#2b2117", "#b9783a"), "sol": "#ffd98a",
+     "rayos": "#ffd27a", "capas": ["#7a4a24", "#55331a", "#352010"], "extra": "dunas"},
+    {"nombre": "rosa aurora", "cielo": ("#5b3a6e", "#f0a58f"), "sol": "#ffe6c2",
+     "rayos": "#ffe8cf", "capas": ["#a2567a", "#7a3d61", "#4f2847"], "extra": "agua"},
 ]
 
 
-def pexels(temas, destino: Path, rng: random.Random):
-    clave = os.environ.get("PEXELS_API_KEY")
-    if not clave:
-        return None
-    tema = rng.choice(temas)
-    try:
-        r = requests.get("https://api.pexels.com/videos/search",
-                         params={"query": tema, "orientation": "portrait", "size": "medium", "per_page": 30},
-                         headers={"Authorization": clave}, timeout=30)
-        r.raise_for_status()
-        videos = [v for v in r.json().get("videos", []) if 8 <= v.get("duration", 0) <= 90]
-        rng.shuffle(videos)
-        for v in videos:
-            archivos = [f for f in v["video_files"]
-                        if f.get("height") and f.get("width") and f["height"] > f["width"] and f["height"] >= 1280]
-            if not archivos:
-                continue
-            f = min(archivos, key=lambda f: abs(f["height"] - 1920))
-            with requests.get(f["link"], stream=True, timeout=120) as d:
-                d.raise_for_status()
-                with open(destino, "wb") as out:
-                    for bloque in d.iter_content(1 << 20):
-                        out.write(bloque)
-            print(f"[fondo] Pexels '{tema}': {v['url']} (autor: {v['user']['name']})")
-            return {"tipo": "video", "ruta": destino, "credito": f"{v['user']['name']} (Pexels)"}
-    except Exception as e:
-        print(f"[fondo] Pexels falló ({e}); uso degradado")
-    return None
+def _mezcla(a, b, k):
+    return tuple(int(a[i] * (1 - k) + b[i] * k) for i in range(3))
 
 
-def degradado(destino: Path, rng: random.Random):
-    W, H = 1300, 2310
-    c1, c2 = rng.choice(PALETAS)
-    img = Image.new("RGB", (W, H))
-    px = img.load()
-    for y in range(H):
-        k = (y / H) ** 1.4
-        col = tuple(int(c1[i] * (1 - k) + c2[i] * k) for i in range(3))
-        for x in range(W):
-            px[x, y] = col
-    # resplandor suave tipo "luz de lo alto"
-    glow = Image.new("L", (W, H), 0)
-    d = ImageDraw.Draw(glow)
-    cx, cy = W // 2 + rng.randint(-200, 200), rng.randint(250, 700)
-    for r in range(900, 0, -20):
-        d.ellipse([cx - r, cy - r, cx + r, cy + r], fill=int(110 * (1 - r / 900) ** 2))
-    glow = glow.filter(ImageFilter.GaussianBlur(60))
-    luz = Image.new("RGB", (W, H), (255, 236, 200))
-    img = Image.composite(luz, img, glow)
-    # rayos de luz
-    rayos = Image.new("L", (W, H), 0)
-    d = ImageDraw.Draw(rayos)
-    for _ in range(7):
-        ang = math.radians(rng.uniform(60, 120))
-        largo = 2600
-        ancho = rng.uniform(0.02, 0.06)
-        p1 = (cx + largo * math.cos(ang - ancho), cy + largo * math.sin(ang - ancho))
-        p2 = (cx + largo * math.cos(ang + ancho), cy + largo * math.sin(ang + ancho))
-        d.polygon([(cx, cy), p1, p2], fill=rng.randint(18, 38))
-    rayos = rayos.filter(ImageFilter.GaussianBlur(25))
-    img = Image.composite(luz, img, rayos)
+def _colina(draw, y_base, amplitud, ondas, fase, color, ancho, alto):
+    pts = [(0, alto)]
+    for x in range(0, ancho + 20, 20):
+        y = y_base
+        for n, (a, f) in enumerate(zip(amplitud, ondas)):
+            y += a * math.sin(2 * math.pi * f * x / ancho + fase * (n + 1))
+        pts.append((x, y))
+    pts.append((ancho, alto))
+    draw.polygon(pts, fill=color)
+
+def escena(destino: Path, rng: random.Random, paleta=None):
+    p = paleta or rng.choice(PALETAS)
+    w, h = W * S, H * S
+    c_top, c_bot = _hex(p["cielo"][0]), _hex(p["cielo"][1])
+    horizonte = int(h * rng.uniform(0.71, 0.76))
+
+    # cielo en degradado
+    cielo = Image.new("RGB", (1, h))
+    for y in range(h):
+        k = min(1.0, y / horizonte) ** 1.3
+        cielo.putpixel((0, y), _mezcla(c_top, c_bot, k))
+    img = cielo.resize((w, h)).convert("RGBA")
+
+    sol_x = int(w * rng.uniform(0.42, 0.58))
+    sol_r = int(w * rng.uniform(0.15, 0.22))
+    sol_y = horizonte - int(sol_r * rng.uniform(0.15, 0.55))
+    sol = _hex(p["sol"])
+
+    # resplandor grande y suave
+    glow = Image.new("L", (w // 4, h // 4), 0)
+    gd = ImageDraw.Draw(glow)
+    for r in range(int(sol_r * 3.2) // 4, 0, -6):
+        gd.ellipse([sol_x // 4 - r, sol_y // 4 - r, sol_x // 4 + r, sol_y // 4 + r],
+                   fill=int(150 * (1 - r / (sol_r * 3.2 / 4)) ** 2))
+    glow = glow.filter(ImageFilter.GaussianBlur(18)).resize((w, h))
+    capa_luz = Image.new("RGBA", (w, h), sol + (0,))
+    capa_luz.putalpha(glow)
+    img = Image.alpha_composite(img, capa_luz)
+
+    # rayos finos que salen del sol (como en tus Shorts)
+    rayos = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    rd = ImageDraw.Draw(rayos)
+    color_rayo = _hex(p["rayos"])
+    n = rng.randint(14, 22)
+    for i in range(n):
+        ang = math.pi + math.pi * (i + rng.uniform(0.2, 0.8)) / n
+        r0 = sol_r * rng.uniform(1.25, 1.5)
+        r1 = sol_r * rng.uniform(2.6, 4.2)
+        rd.line([(sol_x + r0 * math.cos(ang), sol_y + r0 * math.sin(ang)),
+                 (sol_x + r1 * math.cos(ang), sol_y + r1 * math.sin(ang))],
+                fill=color_rayo + (rng.randint(70, 130),), width=int(3 * S))
+    img = Image.alpha_composite(img, rayos)
+
+    # sol (o luna) con anillo fino
+    d = ImageDraw.Draw(img)
+    d.ellipse([sol_x - sol_r, sol_y - sol_r, sol_x + sol_r, sol_y + sol_r], fill=sol + (255,))
+    anillo = int(sol_r * 1.12)
+    d.ellipse([sol_x - anillo, sol_y - anillo, sol_x + anillo, sol_y + anillo],
+              outline=color_rayo + (120,), width=int(3 * S))
+
+    extra = p["extra"]
+    if extra == "estrellas":
+        for _ in range(140):
+            x, y = rng.randint(0, w), rng.randint(0, int(horizonte * 0.85))
+            r = rng.choice([2, 2, 3, 4]) * S
+            d.ellipse([x - r, y - r, x + r, y + r], fill=(255, 255, 255, rng.randint(90, 220)))
+        for _ in range(5):  # destellos en cruz
+            x, y = rng.randint(80, w - 80), rng.randint(60, int(horizonte * 0.6))
+            L = rng.randint(14, 26) * S
+            d.line([(x - L, y), (x + L, y)], fill=(255, 255, 255, 200), width=2 * S)
+            d.line([(x, y - L), (x, y + L)], fill=(255, 255, 255, 200), width=2 * S)
+
+    # horizonte: agua con reflejo, olas o colinas/dunas por capas
+    capas = [_hex(c) for c in p["capas"]]
+    if extra in ("agua", "olas"):
+        agua_top = _mezcla(c_bot, capas[0], 0.35)
+        agua_bot = capas[-1]
+        for y in range(horizonte, h):
+            k = (y - horizonte) / (h - horizonte)
+            d.line([(0, y), (w, y)], fill=_mezcla(agua_top, agua_bot, k ** 0.8) + (255,))
+        # reflejo del sol en franjas
+        for i in range(16):
+            y = horizonte + int((h - horizonte) * (i / 16) ** 1.4) + 6 * S
+            ancho = sol_r * (1.1 - i / 22) * rng.uniform(0.6, 1.0)
+            d.rounded_rectangle([sol_x - ancho, y, sol_x + ancho, y + 7 * S],
+                                radius=3 * S, fill=sol + (int(170 * (1 - i / 16)),))
+        if extra == "olas":
+            for j, c in enumerate(capas):
+                _colina(d, horizonte + (h - horizonte) * (0.35 + 0.22 * j), [18 * S, 8 * S],
+                        [2.5 + j, 6 + j], rng.uniform(0, 6), c + (255,), w, h)
+    else:
+        for j, c in enumerate(capas):
+            base = horizonte + (h - horizonte) * (0.02 + 0.30 * j)
+            amp = [rng.uniform(40, 90) * S, rng.uniform(10, 30) * S]
+            _colina(d, base, amp, [rng.uniform(0.6, 1.3), rng.uniform(2, 3.5)],
+                    rng.uniform(0, 6), c + (255,), w, h)
+        if extra == "luciernagas":
+            for _ in range(45):
+                x, y = rng.randint(0, w), rng.randint(horizonte - 300 * S, h - 100 * S)
+                r = rng.randint(3, 6) * S
+                d.ellipse([x - r, y - r, x + r, y + r], fill=(240, 250, 190, rng.randint(120, 230)))
+
+    img = img.convert("RGB").resize((W, H), Image.LANCZOS)
     img.save(destino)
+    print(f"[fondo] escena '{p['nombre']}'")
     return {"tipo": "imagen", "ruta": destino, "credito": None}
 
 
+def propios(rng):
+    archivos = sorted(glob.glob(str(RAIZ / "fondos" / "*.mp4")) + glob.glob(str(RAIZ / "*.mp4")))
+    if not archivos:
+        return None
+    elegido = rng.choice(archivos)
+    print(f"[fondo] video propio: {Path(elegido).name}")
+    return {"tipo": "video", "ruta": Path(elegido), "credito": None}
+
+
 def obtener(cfg, carpeta: Path, rng: random.Random):
-    return pexels(cfg["pexels_temas"], carpeta / "fondo.mp4", rng) or degradado(carpeta / "fondo.png", rng)
+    return propios(rng) or escena(carpeta / "fondo.png", rng)
