@@ -1,0 +1,76 @@
+name: Publicar Shorts
+
+on:
+  schedule:
+    # 2 Shorts al día (horas en UTC). Colombia/Perú (UTC-5): 7:07 am y 6:07 pm
+    - cron: "7 12 * * *"
+    - cron: "7 23 * * *"
+  workflow_dispatch:
+    inputs:
+      subir:
+        description: "¿Publicar en YouTube? (false = solo generar el video para revisarlo)"
+        default: "true"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: publicar
+  cancel-in-progress: false
+
+jobs:
+  short:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Ordenar archivos en carpetas
+        run: |
+          mkdir -p src data assets/fuentes assets/musica
+          for f in fondo.py referencias.py render.py voz.py youtube.py; do [ -f "$f" ] && cp "$f" src/; done
+          for f in versiculos.json historial.json; do [ -f "$f" ] && cp "$f" data/; done
+          cp *.ttf assets/fuentes/ 2>/dev/null || true
+          [ -f logo.png ] && cp logo.png assets/ || true
+          cp *.mp3 *.m4a assets/musica/ 2>/dev/null || true
+          [ -f data/historial.json ] || echo "[]" > data/historial.json
+
+      - name: Instalar ffmpeg
+        run: sudo apt-get update -q && sudo apt-get install -y -q ffmpeg
+
+      - name: Instalar dependencias
+        run: pip install -r requirements.txt
+
+      - name: Generar y publicar
+        env:
+          PEXELS_API_KEY: ${{ secrets.PEXELS_API_KEY }}
+          YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
+          YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
+          YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
+        run: |
+          if [ "${{ github.event.inputs.subir }}" = "false" ]; then
+            python generar.py
+          else
+            python generar.py --subir
+          fi
+
+      - name: Guardar copia del video (7 días)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: short-${{ github.run_number }}
+          path: salida/
+          retention-days: 7
+
+      - name: Registrar en el historial
+        run: |
+          git config user.name "fe-y-temple-bot"
+          git config user.email "fe-y-temple-bot@users.noreply.github.com"
+          if [ -f historial.json ]; then cp data/historial.json historial.json; git add historial.json
+          else git add data/historial.json; fi
+          git diff --cached --quiet || (git commit -m "Short publicado $(date -u +%F)" && git push)
