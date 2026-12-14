@@ -6,8 +6,31 @@ import subprocess
 import unicodedata
 from pathlib import Path
 
-RAIZ = Path(__file__).resolve().parent.parent
-FUENTES = RAIZ / "assets" / "fuentes"
+# Funciona con carpetas (src/, assets/…) o con todos los archivos sueltos en la raíz.
+RAIZ = Path(__file__).resolve().parent
+if not (RAIZ / "config.json").exists():
+    RAIZ = RAIZ.parent
+FUENTES = RAIZ / "assets" / "fuentes" if (RAIZ / "assets" / "fuentes").is_dir() else RAIZ
+ANTON_URL = "https://raw.githubusercontent.com/google/fonts/main/ofl/anton/Anton-Regular.ttf"
+
+
+def _asegurar_fuentes():
+    """Descarga la letra Anton (gratuita, licencia OFL) si no está en el repositorio."""
+    if not list(FUENTES.glob("Anton*.ttf")):
+        try:
+            import requests
+            r = requests.get(ANTON_URL, timeout=60)
+            r.raise_for_status()
+            (FUENTES / "Anton.ttf").write_bytes(r.content)
+        except Exception as e:
+            print(f"[fuentes] no se pudo descargar Anton ({e})")
+
+
+def ruta_logo(cfg):
+    for p in (RAIZ / cfg.get("logo", "assets/logo.png"), RAIZ / "logo.png"):
+        if p.is_file():
+            return p
+    return None
 
 ORO = "&H004CC8F5"      # #F5C84C
 CREMA = "&H00D6F3FF"    # #FFF3D6
@@ -26,7 +49,7 @@ ScaledBorderAndShadow: yes
 
 [V4+ Styles]
 Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
-Style: Sub,Montserrat ExtraBold,92,{BLANCO},{BLANCO},&H00000000,&H96000000,0,0,0,0,100,100,1,0,1,5,3,5,70,70,0,1
+Style: Sub,Anton,118,{BLANCO},{BLANCO},&H00000000,&H96000000,0,0,0,0,100,100,1,0,1,5,3,5,70,70,0,1
 Style: Verso,Playfair Display SemiBold,96,{CREMA},{CREMA},&H00101010,&H96000000,0,1,0,0,100,100,0,0,1,4,3,5,80,80,0,1
 Style: RefGrande,Cinzel,96,{ORO},{ORO},&H00000000,&H96000000,1,0,0,0,100,100,4,0,1,4,3,5,60,60,0,1
 Style: RefChica,Cinzel,48,{ORO},{ORO},&H00000000,&H96000000,1,0,0,0,100,100,3,0,1,3,2,5,60,60,0,1
@@ -100,7 +123,7 @@ def subtitulos(linea, referencia, duracion, hay_logo, destino: Path):
         if seg["tipo"] == "referencia":
             ref = _esc(referencia.upper())
             add(seg["inicio"] - 0.1, seg["fin"] + 0.25, "RefGrande",
-                r"{\pos(540,940)\fad(250,200)\t(0,400,\fscx105\fscy105)}" + ref +
+                r"{\pos(540,860)\fad(250,200)\t(0,400,\fscx105\fscy105)}" + ref +
                 r"\N{\fs40\b0\c" + _c(CREMA) + r"}Nueva Versión Internacional")
             add(seg["fin"] + 0.25, duracion, "RefChica",
                 r"{\pos(540," + ("330" if hay_logo else "265") + r")\fad(300,0)}" + ref + " · NVI")
@@ -128,16 +151,15 @@ def subtitulos(linea, referencia, duracion, hay_logo, destino: Path):
                         partes.append(r"{\c" + _c(color) + r"}" + txt + r"{\r}")
                     else:
                         partes.append(txt)
-                pre = r"{\pos(540,1000)" + (r"\fad(120,0)" if wi == 0 else "") + "}"
+                pre = r"{\pos(540,880)" + (r"\fad(120,0)" if wi == 0 else "") + "}"
                 add(ini, max(fin, ini + 0.05), estilo, pre + " ".join(partes))
 
     destino.write_text(CABECERA + "\n".join(ev) + "\n", encoding="utf-8")
 
 
 def _musica(cfg, rng):
-    archivos = sorted(glob.glob(str(RAIZ / "assets" / "musica" / "*.mp3")) +
-                      glob.glob(str(RAIZ / "assets" / "musica" / "*.m4a")) +
-                      glob.glob(str(RAIZ / "assets" / "musica" / "*.wav")))
+    archivos = sorted(f for d in (RAIZ / "assets" / "musica", RAIZ / "musica", RAIZ)
+                      for ext in ("mp3", "m4a", "wav") for f in glob.glob(str(d / f"*.{ext}")))
     if archivos:
         return ["-stream_loop", "-1", "-i", rng.choice(archivos)], None
     if cfg.get("musica_generada_si_no_hay_archivos", True):
@@ -151,8 +173,9 @@ def _musica(cfg, rng):
 
 
 def componer(fondo, voz_wav, ass, duracion, cfg, salida: Path, rng: random.Random):
-    logo = RAIZ / cfg.get("logo", "assets/logo.png")
-    hay_logo = logo.exists()
+    _asegurar_fuentes()
+    logo = ruta_logo(cfg)
+    hay_logo = logo is not None
     entradas, filtros = [], []
 
     if fondo["tipo"] == "video":
@@ -161,8 +184,7 @@ def componer(fondo, voz_wav, ass, duracion, cfg, salida: Path, rng: random.Rando
                        "eq=saturation=0.92,drawbox=c=black@0.38:t=fill,vignette=PI/4[bg]")
     else:
         entradas += ["-loop", "1", "-framerate", "30", "-i", str(fondo["ruta"])]
-        filtros.append("[0:v]scale=w='trunc(1300*(1+0.0035*t)/2)*2':h=-2:eval=frame:flags=bicubic,"
-                       "crop=1080:1920,format=yuv420p,eq=brightness=0.04:saturation=1.15,vignette=PI/6[bg]")
+        filtros.append("[0:v]scale=1080:1920,format=yuv420p[bg]")
     idx = 1
     actual = "bg"
     if hay_logo:
