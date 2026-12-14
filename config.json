@@ -1,0 +1,44 @@
+{
+  "canal": "Fe y Temple",
+  "voz": "es-BO-MarceloNeural",
+  "voz_velocidad": "-10%",
+  "voz_tono": "-12Hz",
+  "duracion_maxima_seg": 58,
+  "youtube_privacidad": "public",
+  "youtube_categoria": "22",
+  "hashtags_fijos": [
+    "#shorts",
+    "#fe",
+    "#Dios",
+    "#biblia",
+    "#reflexion",
+    "#NVI"
+  ],
+  "pexels_temas": [
+    "sunrise clouds",
+    "mountain sunrise",
+    "golden hour field",
+    "calm ocean waves",
+    "forest sunlight",
+    "sky light rays",
+    "sunset sea",
+    "misty mountains",
+    "wheat field wind",
+    "stars night sky",
+    "candle light",
+    "river nature"
+  ],
+  "musica_volumen": 0.13,
+  "musica_generada_si_no_hay_archivos": true,
+  "cierres": [
+    "Si esta palabra tocó tu corazón, escribe amén y síguenos en Fe y Temple.",
+    "Compártelo con alguien que lo necesite hoy. Síguenos en Fe y Temple.",
+    "Escribe amén si lo recibes. Cada día, una palabra de fe en Fe y Temple.",
+    "Guarda este video para cuando lo necesites, y síguenos en Fe y Temple."
+  ],
+  "aviso_nvi": "Texto bíblico tomado de la Santa Biblia, Nueva Versión Internacional® NVI® © 1999, 2015, 2022 por Biblica, Inc.® Usado con permiso. Todos los derechos reservados mundialmente.",
+  "logo": "assets/logo.png",
+  "pronunciacion": {
+    "Temple": "Témple"
+  }
+}
