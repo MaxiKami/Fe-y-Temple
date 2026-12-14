@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Comprueba que los secretos de YouTube funcionan. Solo lee datos; no publica nada.
-Si algo falla en el canal, corre «Verificar conexión con YouTube» en la pestaña Actions."""
+Si algo falla en el canal, corre «Verificar conexión con YouTube» en la pestaña Actions (Run workflow)."""
 import sys
 
 import youtube
