@@ -1,0 +1,63 @@
+name: Oración semanal (video largo)
+
+on:
+  schedule:
+    # Domingos a las 5:37 pm de Colombia/Perú (22:37 UTC)
+    - cron: "37 22 * * 0"
+  workflow_dispatch:
+    inputs:
+      subir:
+        description: "¿Publicar en YouTube? (false = solo generar el video para revisarlo)"
+        default: "true"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: publicar
+  cancel-in-progress: false
+
+jobs:
+  oracion:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Instalar ffmpeg
+        run: sudo apt-get update -q && sudo apt-get install -y -q ffmpeg
+
+      - name: Instalar dependencias
+        run: pip install -r requirements.txt
+
+      - name: Generar y publicar la oración
+        env:
+          YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
+          YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
+          YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
+        run: |
+          if [ "${{ github.event.inputs.subir }}" = "false" ]; then
+            python largo.py
+          else
+            python largo.py --subir
+          fi
+
+      - name: Guardar copia del video y la miniatura (7 días)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: oracion-${{ github.run_number }}
+          path: salida/
+          retention-days: 7
+
+      - name: Registrar en el historial
+        run: |
+          git config user.name "fe-y-temple-bot"
+          git config user.email "fe-y-temple-bot@users.noreply.github.com"
+          [ -f historial_largos.json ] && git add historial_largos.json
+          git diff --cached --quiet || (git commit -m "Oración publicada $(date -u +%F)" && (git push || (git pull --rebase && git push)))

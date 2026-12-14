@@ -57,9 +57,11 @@ def _colina(draw, y_base, amplitud, ondas, fase, color, ancho, alto):
     pts.append((ancho, alto))
     draw.polygon(pts, fill=color)
 
-def escena(destino: Path, rng: random.Random, paleta=None):
+def escena(destino: Path, rng: random.Random, paleta=None, ancho=W, alto=H):
+    """Dibuja la escena. Sirve para Shorts (vertical), videos largos y miniaturas (horizontal)."""
     p = paleta or rng.choice(PALETAS)
-    w, h = W * S, H * S
+    w, h = ancho * S, alto * S
+    m = min(w, h)  # medida de referencia para que el sol no crezca en formato horizontal
     c_top, c_bot = _hex(p["cielo"][0]), _hex(p["cielo"][1])
     horizonte = int(h * rng.uniform(0.71, 0.76))
 
@@ -71,7 +73,7 @@ def escena(destino: Path, rng: random.Random, paleta=None):
     img = cielo.resize((w, h)).convert("RGBA")
 
     sol_x = int(w * rng.uniform(0.42, 0.58))
-    sol_r = int(w * rng.uniform(0.15, 0.22))
+    sol_r = int(m * rng.uniform(0.15, 0.22))
     sol_y = horizonte - int(sol_r * rng.uniform(0.15, 0.55))
     sol = _hex(p["sol"])
 
@@ -109,7 +111,7 @@ def escena(destino: Path, rng: random.Random, paleta=None):
 
     extra = p["extra"]
     if extra == "estrellas":
-        for _ in range(140):
+        for _ in range(int(140 * (w * h) / (W * H * S * S))):
             x, y = rng.randint(0, w), rng.randint(0, int(horizonte * 0.85))
             r = rng.choice([2, 2, 3, 4]) * S
             d.ellipse([x - r, y - r, x + r, y + r], fill=(255, 255, 255, rng.randint(90, 220)))
@@ -130,8 +132,8 @@ def escena(destino: Path, rng: random.Random, paleta=None):
         # reflejo del sol en franjas
         for i in range(16):
             y = horizonte + int((h - horizonte) * (i / 16) ** 1.4) + 6 * S
-            ancho = sol_r * (1.1 - i / 22) * rng.uniform(0.6, 1.0)
-            d.rounded_rectangle([sol_x - ancho, y, sol_x + ancho, y + 7 * S],
+            ancho_r = sol_r * (1.1 - i / 22) * rng.uniform(0.6, 1.0)
+            d.rounded_rectangle([sol_x - ancho_r, y, sol_x + ancho_r, y + 7 * S],
                                 radius=3 * S, fill=sol + (int(170 * (1 - i / 16)),))
         if extra == "olas":
             for j, c in enumerate(capas):
@@ -149,7 +151,7 @@ def escena(destino: Path, rng: random.Random, paleta=None):
                 r = rng.randint(3, 6) * S
                 d.ellipse([x - r, y - r, x + r, y + r], fill=(240, 250, 190, rng.randint(120, 230)))
 
-    img = img.convert("RGB").resize((W, H), Image.LANCZOS)
+    img = img.convert("RGB").resize((ancho, alto), Image.LANCZOS)
     img.save(destino)
     print(f"[fondo] escena '{p['nombre']}'")
     return {"tipo": "imagen", "ruta": destino, "credito": None}

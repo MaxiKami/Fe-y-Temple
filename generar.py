@@ -22,7 +22,9 @@ import render  # noqa: E402
 import voz  # noqa: E402
 from referencias import hablada  # noqa: E402
 
-HISTORIAL = RAIZ / "data" / "historial.json"
+# Funciona con carpetas (data/) o con los archivos sueltos en la raíz.
+DATOS = RAIZ / "data" if (RAIZ / "data").is_dir() else RAIZ
+HISTORIAL = DATOS / "historial.json"
 
 
 def cargar(p, defecto):
@@ -40,6 +42,13 @@ def elegir(banco, historial, forzado, rng):
     print("[aviso] Ya se usaron todos los versículos del banco. Agrega más en data/versiculos.json.")
     ultimo = {h["id"]: h["fecha"] for h in historial}
     return min(banco, key=lambda e: ultimo.get(e["id"], ""))
+
+
+def lista_para(tema, cfg):
+    for nombre, temas in cfg.get("listas_shorts", {}).items():
+        if tema.lower() in (t.lower() for t in temas):
+            return nombre
+    return cfg.get("lista_shorts_otros", "Reflexiones cristianas | Shorts")
 
 
 def construir_textos(e, cfg, rng):
@@ -78,10 +87,9 @@ def main():
     args = ap.parse_args()
 
     cfg = json.loads((RAIZ / "config.json").read_text(encoding="utf-8"))
-    banco = json.loads((RAIZ / "data" / "versiculos.json").read_text(encoding="utf-8"))
+    banco = json.loads((DATOS / "versiculos.json").read_text(encoding="utf-8"))
     historial = cargar(HISTORIAL, [])
     ahora = dt.datetime.now(dt.timezone.utc)
-    hoy = ahora.date().isoformat()
     marca = ahora.strftime("%Y-%m-%d_%H%M")
     rng = random.Random(marca + (args.id or ""))
 
@@ -106,7 +114,7 @@ def main():
 
         fondo = fondo_mod.obtener(cfg, tmp, rng)
         ass = tmp / "subs.ass"
-        render.subtitulos(linea, e["referencia"], dur, (RAIZ / cfg.get("logo", "")).is_file(), ass)
+        render.subtitulos(linea, e["referencia"], dur, render.ruta_logo(cfg) is not None, ass)
         video = salida_dir / f"{marca}_{e['id']}.mp4"
         render.componer(fondo, wav, ass, dur, cfg, video, rng)
         print(f"[video] {video} ({dur:.1f} s)")
@@ -120,6 +128,9 @@ def main():
     if args.subir:
         import youtube
         video_id = youtube.subir(video, titulo, descripcion, etiquetas, cfg)
+        youtube.a_lista(video_id, lista_para(e["tema"], cfg))
+        if cfg.get("comentarios_shorts"):
+            youtube.comentar(video_id, rng.choice(cfg["comentarios_shorts"]))
 
     if args.subir and not args.no_historial:
         historial.append({"fecha": ahora.strftime("%Y-%m-%d %H:%M"), "id": e["id"], "video": video_id})

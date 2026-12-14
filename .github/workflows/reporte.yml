@@ -1,0 +1,40 @@
+name: Reporte semanal
+
+on:
+  schedule:
+    # Lunes a las 8:23 am de Colombia/Perú (13:23 UTC)
+    - cron: "23 13 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  reporte:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Instalar dependencias
+        run: pip install -r requirements.txt
+
+      - name: Leer estadísticas de YouTube
+        env:
+          YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
+          YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
+          YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
+        run: python reporte.py
+
+      - name: Publicar el reporte (te llega por correo)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          printf '\n\n@%s' "${{ github.repository_owner }}" >> reporte.md
+          gh issue create --title "📊 Reporte semanal $(date -u +%d/%m/%Y)" --body-file reporte.md

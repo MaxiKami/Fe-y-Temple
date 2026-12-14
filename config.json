@@ -14,20 +14,6 @@
     "#reflexion",
     "#NVI"
   ],
-  "pexels_temas": [
-    "sunrise clouds",
-    "mountain sunrise",
-    "golden hour field",
-    "calm ocean waves",
-    "forest sunlight",
-    "sky light rays",
-    "sunset sea",
-    "misty mountains",
-    "wheat field wind",
-    "stars night sky",
-    "candle light",
-    "river nature"
-  ],
   "musica_volumen": 0.13,
   "musica_generada_si_no_hay_archivos": true,
   "cierres": [
@@ -40,5 +26,78 @@
   "logo": "assets/logo.png",
   "pronunciacion": {
     "Temple": "Témple"
-  }
+  },
+  "listas_shorts": {
+    "Paz para tu corazón | Shorts": [
+      "paz",
+      "descanso",
+      "quietud",
+      "ansiedad",
+      "carga",
+      "tristeza",
+      "consuelo"
+    ],
+    "Fortaleza y valentía | Shorts": [
+      "fortaleza",
+      "valentía",
+      "miedo",
+      "debilidad",
+      "batallas",
+      "victoria",
+      "firmeza",
+      "perseverancia",
+      "pruebas",
+      "proceso",
+      "imposibles"
+    ],
+    "El amor de Dios | Shorts": [
+      "amor de Dios",
+      "amor",
+      "gracia",
+      "perdón",
+      "Jesús",
+      "identidad",
+      "compañía"
+    ],
+    "Confianza y esperanza | Shorts": [
+      "confianza",
+      "esperanza",
+      "fe",
+      "seguridad",
+      "refugio",
+      "protección",
+      "provisión",
+      "ayuda",
+      "nuevo comienzo"
+    ],
+    "Propósito y dirección | Shorts": [
+      "propósito",
+      "dirección",
+      "sabiduría",
+      "prioridades",
+      "deseos",
+      "proyectos",
+      "luz"
+    ],
+    "Gratitud y gozo | Shorts": [
+      "gratitud",
+      "gozo",
+      "sanidad"
+    ]
+  },
+  "lista_shorts_otros": "Reflexiones cristianas | Shorts",
+  "lista_oraciones": "Oraciones poderosas | Fe y Temple",
+  "comentarios_shorts": [
+    "🙏 ¿Qué versículo te está sosteniendo en esta temporada? Escríbelo aquí y oremos unos por otros.",
+    "Si esta palabra llegó en el momento justo, escribe «amén» 🙏 ¿Por qué podemos orar por ti hoy?",
+    "✨ Escribe el nombre de alguien que necesita escuchar esto hoy y compárteselo.",
+    "🙏 Dios no ha terminado contigo. Escribe «Dios es fiel» si lo crees.",
+    "¿Qué te habló Dios con este versículo? Cuéntanos en los comentarios 👇"
+  ],
+  "comentarios_largos": [
+    "🙏 Deja aquí tu petición de oración y oremos unos por otros. Dios escucha.",
+    "Si hiciste esta oración con nosotros, escribe «amén» 🙏 ¿Por qué tema quieres que oremos la próxima semana?",
+    "✨ Comparte esta oración con alguien que la necesite hoy. Escribe su nombre aquí y oremos por esa persona."
+  ],
+  "voz_velocidad_largos": "-14%"
 }
