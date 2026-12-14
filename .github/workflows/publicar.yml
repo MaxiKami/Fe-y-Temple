@@ -2,9 +2,15 @@ name: Publicar Shorts
 
 on:
   schedule:
-    # 2 Shorts al día (horas en UTC). Colombia/Perú (UTC-5): 7:07 am y 6:07 pm
+    # 2 Shorts al día (horas en UTC). Colombia/Perú (UTC-5): 7:07 am y 6:07 pm.
+    # GitHub a veces atrasa o se salta un horario: los de respaldo (40 y 80 min después)
+    # solo publican si ese Short todavía no salió.
     - cron: "7 12 * * *"
+    - cron: "47 12 * * *"
+    - cron: "27 13 * * *"
     - cron: "7 23 * * *"
+    - cron: "47 23 * * *"
+    - cron: "27 0 * * *"
   workflow_dispatch:
     inputs:
       subir:
@@ -55,6 +61,8 @@ jobs:
         run: |
           if [ "${{ github.event.inputs.subir }}" = "false" ]; then
             python generar.py
+          elif [ "${{ github.event_name }}" = "schedule" ]; then
+            python generar.py --subir --si-falta 4
           else
             python generar.py --subir
           fi

@@ -84,6 +84,8 @@ def main():
     ap.add_argument("--subir", action="store_true", help="publicar en YouTube")
     ap.add_argument("--id", help="id del versículo a usar")
     ap.add_argument("--no-historial", action="store_true", help="no registrar en el historial")
+    ap.add_argument("--si-falta", type=float, metavar="HORAS",
+                    help="no hacer nada si ya se publicó un Short en las últimas HORAS (horarios de respaldo)")
     args = ap.parse_args()
 
     cfg = json.loads((RAIZ / "config.json").read_text(encoding="utf-8"))
@@ -92,6 +94,12 @@ def main():
     ahora = dt.datetime.now(dt.timezone.utc)
     marca = ahora.strftime("%Y-%m-%d_%H%M")
     rng = random.Random(marca + (args.id or ""))
+
+    if args.si_falta and historial:
+        ultimo = dt.datetime.strptime(historial[-1]["fecha"], "%Y-%m-%d %H:%M").replace(tzinfo=dt.timezone.utc)
+        if ahora - ultimo < dt.timedelta(hours=args.si_falta):
+            print(f"[respaldo] Ya se publicó un Short a las {historial[-1]['fecha']} UTC; no hace falta otro.")
+            return
 
     e = elegir(banco, historial, args.id, rng)
     print(f"[guion] {e['referencia']} — {e['tema']}")
