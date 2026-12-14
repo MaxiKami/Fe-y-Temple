@@ -99,5 +99,7 @@
     "Si hiciste esta oración con nosotros, escribe «amén» 🙏 ¿Por qué tema quieres que oremos la próxima semana?",
     "✨ Comparte esta oración con alguien que la necesite hoy. Escribe su nombre aquí y oremos por esa persona."
   ],
-  "voz_velocidad_largos": "-14%"
+  "voz_velocidad_largos": "-14%",
+  "respuestas_max_por_vez": 15,
+  "respuestas_dias": 7
 }

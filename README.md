@@ -25,3 +25,8 @@ Ve a **Actions**, elige el flujo y pulsa **Run workflow** con `subir = false`. E
 Si solo tiene el primero, los videos se publican igual y lo demás se omite con un aviso.
 
 Texto bíblico: Santa Biblia, Nueva Versión Internacional® NVI® © 1999, 2015, 2022 por Biblica, Inc.® Usado con permiso.
+
+## Respuestas automáticas a comentarios
+`responder.py` (2 veces al día) responde solo los comentarios simples: «amén», «gracias», «hermoso» y nombres para orar (en las oraciones largas), con frases variadas y un máximo de 15 por vez.
+Las preguntas, los textos largos y los temas delicados (enfermedad, duelo, crisis) **no** se responden con plantilla: quedan para responderlos en persona.
+Para ver qué respondería sin publicar nada: **Actions → Responder comentarios → Run workflow** con `prueba = true`.
