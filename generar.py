@@ -120,7 +120,9 @@ def main():
         else:
             raise SystemExit("El texto es demasiado largo para un Short; acórtalo en el banco.")
 
-        fondo = fondo_mod.obtener(cfg, tmp, rng)
+        # el color rota: nunca repite ninguna de las paletas de los últimos 4 Shorts
+        recientes = [h.get("paleta") for h in historial[-4:] if h.get("paleta")]
+        fondo = fondo_mod.obtener(cfg, tmp, rng, evitar=recientes)
         ass = tmp / "subs.ass"
         render.subtitulos(linea, e["referencia"], dur, render.ruta_logo(cfg) is not None, ass)
         video = salida_dir / f"{marca}_{e['id']}.mp4"
@@ -141,7 +143,8 @@ def main():
             youtube.comentar(video_id, rng.choice(cfg["comentarios_shorts"]))
 
     if args.subir and not args.no_historial:
-        historial.append({"fecha": ahora.strftime("%Y-%m-%d %H:%M"), "id": e["id"], "video": video_id})
+        historial.append({"fecha": ahora.strftime("%Y-%m-%d %H:%M"), "id": e["id"], "video": video_id,
+                          "paleta": fondo.get("paleta")})
         HISTORIAL.write_text(json.dumps(historial, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
 

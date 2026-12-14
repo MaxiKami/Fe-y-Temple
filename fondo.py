@@ -154,7 +154,7 @@ def escena(destino: Path, rng: random.Random, paleta=None, ancho=W, alto=H):
     img = img.convert("RGB").resize((ancho, alto), Image.LANCZOS)
     img.save(destino)
     print(f"[fondo] escena '{p['nombre']}'")
-    return {"tipo": "imagen", "ruta": destino, "credito": None}
+    return {"tipo": "imagen", "ruta": destino, "credito": None, "paleta": p["nombre"]}
 
 
 def propios(rng):
@@ -166,5 +166,11 @@ def propios(rng):
     return {"tipo": "video", "ruta": Path(elegido), "credito": None}
 
 
-def obtener(cfg, carpeta: Path, rng: random.Random):
-    return propios(rng) or escena(carpeta / "fondo.png", rng)
+def elegir_paleta(rng, evitar=()):
+    """Una paleta distinta de las usadas en los últimos videos (evitar = nombres)."""
+    libres = [p for p in PALETAS if p["nombre"] not in set(evitar)]
+    return rng.choice(libres or PALETAS)
+
+
+def obtener(cfg, carpeta: Path, rng: random.Random, evitar=()):
+    return propios(rng) or escena(carpeta / "fondo.png", rng, paleta=elegir_paleta(rng, evitar))

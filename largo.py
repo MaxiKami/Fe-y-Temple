@@ -288,7 +288,7 @@ def main():
         capitulos = subtitulos(o, linea, segs, idx, total, ass)
 
         # una escena por parte, todas de la misma paleta
-        paleta = rng.choice(fondo_mod.PALETAS)
+        paleta = fondo_mod.elegir_paleta(rng, [h.get("paleta") for h in historial[-3:]])
         n_partes = len(o["partes"])
         imagenes = [fondo_mod.escena(tmp / f"esc{k}.png", rng, paleta=paleta, ancho=W, alto=H)["ruta"]
                     for k in range(n_partes)]
@@ -314,7 +314,8 @@ def main():
                         "Oraciones guiadas con la Palabra de Dios (NVI). Una oración nueva cada semana.")
         if cfg.get("comentarios_largos"):
             youtube.comentar(vid, rng.choice(cfg["comentarios_largos"]))
-        historial.append({"fecha": ahora.strftime("%Y-%m-%d %H:%M"), "id": o["id"], "video": vid})
+        historial.append({"fecha": ahora.strftime("%Y-%m-%d %H:%M"), "id": o["id"], "video": vid,
+                          "paleta": paleta["nombre"]})
         HISTORIAL.write_text(json.dumps(historial, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
 
