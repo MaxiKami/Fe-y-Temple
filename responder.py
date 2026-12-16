@@ -20,7 +20,7 @@ from pathlib import Path
 RAIZ = Path(__file__).resolve().parent
 sys.path.insert(0, str(RAIZ))
 
-ESTADO = RAIZ / "respondidos.json"   # solo guarda IDs, nunca el texto de las personas
+ESTADO = RAIZ / "respondidos.json"   # IDs de comentarios ya respondidos (nunca el texto de las personas)
 
 DELICADO = [
     "enferm", "cancer", "hospital", "clinica", "uci", "cirugia", "operacion", "diagnostic", "tumor",
@@ -33,10 +33,16 @@ DELICADO = [
 ]
 AMEN = ["amen", "aleluya", "gloria a dios", "asi sea", "en el nombre de jesus", "dios es fiel",
         "dios guia mis pasos", "dios proveera", "dios esta cerca", "confio", "lo recibo", "recibo",
-        "bendito", "alabado", "gloria al senor", "dios es bueno", "🙏", "🙌"]
+        "bendito", "alabado", "gloria al senor", "dios es bueno", "asi es", "dios te bendiga",
+        "dios los bendiga", "dios me bendiga", "dios bendiga", "bendiga", "cristo vive", "dios vive",
+        "jesus te amo", "te amo senor", "te amo dios", "gracias senor", "gracias dios", "gracias jesus",
+        "gracias padre", "en el nombre de jesus", "🙏", "🙌", "✝"]
 GRACIAS = ["gracias", "hermos", "bell", "precios", "lo necesitaba", "me llego", "justo lo que",
            "bendicion", "excelente", "que lindo", "lindo", "edifica", "me encanta", "me gusto",
-           "palabra", "buenisim", "❤", "♥", "😍", "🥰", "💖", "💕"]
+           "palabra", "buenisim", "bendicion", "maravillos", "poderos", "precioso", "muy bueno",
+           "muy buena", "que bonito", "bonit", "toco mi corazon", "me toco", "me hablo", "me ayudo",
+           "me encanto", "inspirador", "edificante", "hermosa", "linda", "tal cual", "cierto",
+           "❤", "♥", "😍", "🥰", "💖", "💕", "💗", "😇", "👏", "🔥", "✨"]
 
 RESPUESTAS = {
     "amen": [
@@ -158,8 +164,15 @@ def main():
                 break
             hilos.append(h)
         token = r.get("nextPageToken")
-        if fuera or not token or len(hilos) >= 500:
+        if fuera or not token or len(hilos) >= 1000:
             break
+
+    # videos de oración (por el título): ahí la gente escribe nombres para que oremos por ellos
+    ids = sorted({h["snippet"].get("videoId") for h in hilos if h["snippet"].get("videoId")})
+    for k in range(0, len(ids), 50):
+        for v in yt.videos().list(part="snippet", id=",".join(ids[k:k + 50])).execute().get("items", []):
+            if "oracion" in norm(v["snippet"]["title"]):
+                pide_nombres.add(v["id"])
 
     resp, omitidos, usadas = 0, 0, set()
     for h in reversed(hilos):          # del más antiguo al más reciente
@@ -173,15 +186,11 @@ def main():
         ya_respondio = any(x["snippet"].get("authorChannelId", {}).get("value") == canal
                            for x in h.get("replies", {}).get("comments", []))
         if autor == canal or ya_respondio:
-            vistos.add(hid)
-            estado.append(hid)
             continue
         texto = limpiar_html(top.get("textDisplay") or top.get("textOriginal", ""))
         tipo = clasificar(texto, h["snippet"].get("videoId") in pide_nombres)
         if not tipo:
-            omitidos += 1
-            vistos.add(hid)
-            estado.append(hid)
+            omitidos += 1   # no se marca: si mejoramos el programa, se vuelve a evaluar
             continue
         opciones = [x for x in RESPUESTAS[tipo] if x not in usadas] or RESPUESTAS[tipo]
         respuesta = rng.choice(opciones)
