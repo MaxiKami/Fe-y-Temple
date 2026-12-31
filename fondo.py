@@ -40,6 +40,16 @@ PALETAS = [
      "rayos": "#ffd27a", "capas": ["#7a4a24", "#55331a", "#352010"], "extra": "dunas"},
     {"nombre": "rosa aurora", "cielo": ("#5b3a6e", "#f0a58f"), "sol": "#ffe6c2",
      "rayos": "#ffe8cf", "capas": ["#a2567a", "#7a3d61", "#4f2847"], "extra": "agua"},
+    # paletas de noche, solo para las oraciones para dormir
+    {"nombre": "luna sobre el mar", "cielo": ("#0b1330", "#2b3d6b"), "sol": "#f1ecdc",
+     "rayos": "#c9d3ee", "capas": ["#1e2c55", "#152043", "#0d152d"], "extra": "agua",
+     "estrellas": True, "solo_dormir": True},
+    {"nombre": "noche azul", "cielo": ("#0a0f25", "#34416f"), "sol": "#fbf5e2",
+     "rayos": "#d9e0ff", "capas": ["#2a3563", "#1c2447", "#11162e"], "extra": "colinas",
+     "estrellas": True, "solo_dormir": True},
+    {"nombre": "noche estrellada", "cielo": ("#120b26", "#3d2f63"), "sol": "#f6efff",
+     "rayos": "#e2d6ff", "capas": ["#3a2c66", "#281f4c", "#191233"], "extra": "estrellas",
+     "solo_dormir": True},
 ]
 
 
@@ -110,7 +120,7 @@ def escena(destino: Path, rng: random.Random, paleta=None, ancho=W, alto=H):
               outline=color_rayo + (120,), width=int(3 * S))
 
     extra = p["extra"]
-    if extra == "estrellas":
+    if extra == "estrellas" or p.get("estrellas"):
         for _ in range(int(140 * (w * h) / (W * H * S * S))):
             x, y = rng.randint(0, w), rng.randint(0, int(horizonte * 0.85))
             r = rng.choice([2, 2, 3, 4]) * S
@@ -168,8 +178,9 @@ def propios(rng):
 
 def elegir_paleta(rng, evitar=()):
     """Una paleta distinta de las usadas en los últimos videos (evitar = nombres)."""
-    libres = [p for p in PALETAS if p["nombre"] not in set(evitar)]
-    return rng.choice(libres or PALETAS)
+    normales = [p for p in PALETAS if not p.get("solo_dormir")]
+    libres = [p for p in normales if p["nombre"] not in set(evitar)]
+    return rng.choice(libres or normales)
 
 
 def obtener(cfg, carpeta: Path, rng: random.Random, evitar=()):

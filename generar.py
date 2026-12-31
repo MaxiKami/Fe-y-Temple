@@ -44,6 +44,23 @@ def elegir(banco, historial, forzado, rng):
     return min(banco, key=lambda e: ultimo.get(e["id"], ""))
 
 
+def oracion_reciente():
+    """Enlace a la última oración larga o para dormir, para llevar a la gente de los Shorts a los videos largos."""
+    ultimas = []
+    for nombre, texto in (("historial_largos.json", "🎧 Escucha la oración completa"),
+                          ("historial_dormir.json", "🌙 Oración para dormir")):
+        for p in (RAIZ / nombre, RAIZ / "data" / nombre):
+            if p.exists():
+                h = json.loads(p.read_text(encoding="utf-8"))
+                if h and h[-1].get("video"):
+                    ultimas.append((h[-1]["fecha"], texto, h[-1]["video"]))
+                break
+    if not ultimas:
+        return ""
+    _, texto, vid = max(ultimas)
+    return f"{texto}: https://youtu.be/{vid}\n\n"
+
+
 def lista_para(tema, cfg):
     for nombre, temas in cfg.get("listas_shorts", {}).items():
         if tema.lower() in (t.lower() for t in temas):
@@ -71,6 +88,7 @@ def construir_textos(e, cfg, rng):
         f"{e['reflexion']}\n\n"
         f"🙏 Escribe «amén» si recibes esta palabra y suscríbete a {cfg['canal']}: "
         f"una reflexión de fe cada día.\n\n"
+        f"{oracion_reciente()}"
         f"{hashtags}\n\n{cfg['aviso_nvi']}"
     )
     etiquetas = [cfg["canal"], "frases cristianas", "reflexiones cristianas", "versículos bíblicos",

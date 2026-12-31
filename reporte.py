@@ -20,6 +20,7 @@ def cargar(nombre):
 def main():
     banco = {e["id"]: e for e in cargar("versiculos.json")}
     shorts, largos = cargar("historial.json"), cargar("historial_largos.json")
+    dormir = cargar("historial_dormir.json")
     hoy = dt.datetime.now(dt.timezone.utc)
     hace7 = (hoy - dt.timedelta(days=7)).strftime("%Y-%m-%d")
     lineas = [f"# 📊 Reporte semanal de Fe y Temple ({hoy:%d/%m/%Y})", ""]
@@ -32,7 +33,8 @@ def main():
         lineas += [f"_No se pudieron leer los datos del canal ({type(e).__name__}). "
                    "Revisa que el token tenga el permiso youtube.force-ssl._", ""]
 
-    todos = [dict(h, tipo="Short") for h in shorts] + [dict(h, tipo="Oración") for h in largos]
+    todos = ([dict(h, tipo="Short") for h in shorts] + [dict(h, tipo="Oración") for h in largos]
+             + [dict(h, tipo="Dormir") for h in dormir])
     try:
         est = youtube.estadisticas([h["video"] for h in todos])
     except Exception as e:
@@ -65,10 +67,12 @@ def main():
 
     restantes_s = len(banco) - len({h["id"] for h in shorts})
     restantes_l = len(cargar("oraciones.json")) - len({h["id"] for h in largos})
+    restantes_d = len(cargar("dormir.json")) - len({h["id"] for h in dormir})
     lineas += ["## Contenido guardado", "",
                f"- Reflexiones para Shorts sin usar: **{restantes_s}** (≈ {max(restantes_s, 0) // 2} días)",
-               f"- Oraciones largas sin usar: **{restantes_l}** (≈ {max(restantes_l, 0)} semanas)"]
-    if restantes_s < 20 or restantes_l < 3:
+               f"- Oraciones largas sin usar: **{restantes_l}** (≈ {max(restantes_l, 0)} semanas)",
+               f"- Oraciones para dormir sin usar: **{restantes_d}** (≈ {max(restantes_d, 0)} semanas)"]
+    if restantes_s < 20 or restantes_l < 3 or restantes_d < 2:
         lineas += ["", "⚠️ **Queda poco contenido.** Pídele a Claude una tanda nueva de reflexiones u oraciones."]
     (RAIZ / "reporte.md").write_text("\n".join(lineas) + "\n", encoding="utf-8")
     print("\n".join(lineas))

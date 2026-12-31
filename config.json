@@ -68,7 +68,10 @@
       "protección",
       "provisión",
       "ayuda",
-      "nuevo comienzo"
+      "nuevo comienzo",
+      "oración",
+      "restauración",
+      "renovación"
     ],
     "Propósito y dirección | Shorts": [
       "propósito",
@@ -77,7 +80,9 @@
       "prioridades",
       "deseos",
       "proyectos",
-      "luz"
+      "luz",
+      "trabajo",
+      "corazón"
     ],
     "Gratitud y gozo | Shorts": [
       "gratitud",
@@ -101,5 +106,13 @@
   ],
   "voz_velocidad_largos": "-14%",
   "respuestas_max_por_vez": 20,
-  "respuestas_dias": 365
+  "respuestas_dias": 365,
+  "voz_velocidad_dormir": "-20%",
+  "dormir_musica_min": 25,
+  "lista_dormir": "Oraciones para dormir | Fe y Temple",
+  "comentarios_dormir": [
+    "🌙 Que Dios te dé un descanso profundo esta noche. Escribe «amén» si oraste con nosotros.",
+    "🙏 Deja aquí tu petición antes de dormir, y oramos por ti. Dios cuida tus noches.",
+    "🌙 Guarda esta oración para escucharla cada noche. ¿Desde qué país nos acompañas?"
+  ]
 }

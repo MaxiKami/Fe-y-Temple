@@ -6,6 +6,7 @@ Este repositorio publica solo en el canal **Fe y Temple** de YouTube. Todo es gr
 |---|---|---|
 | 2 Shorts diarios (versículo NVI y reflexión) | 7:07 am y 6:07 pm | `.github/workflows/publicar.yml` → `generar.py` |
 | 1 oración larga semanal («Oración para…», de 5 a 7 min, con miniatura y capítulos) | domingos 5:37 pm | `.github/workflows/oracion-semanal.yml` → `largo.py` |
+| 1 oración para dormir semanal (unos 30 min: oración, versículos con calma y música) | miércoles 8:37 pm | `.github/workflows/dormir.yml` → `dormir.py` |
 | Reporte de estadísticas (llega por correo como *issue*) | lunes 8:23 am | `.github/workflows/reporte.yml` → `reporte.py` |
 
 Cada video se sube con su título, descripción, hashtags y aviso NVI. Además se agrega a su lista de reproducción y lleva un comentario del canal que invita a participar.
@@ -13,6 +14,8 @@ Cada video se sube con su título, descripción, hashtags y aviso NVI. Además s
 ## Contenido
 - `versiculos.json`: banco de reflexiones para los Shorts. Se usan en orden.
 - `oraciones.json`: banco de oraciones largas. Se usan en orden.
+- `dormir.json`: banco de oraciones para dormir. Se usan en orden.
+- `validar.py`: revisa que el contenido nuevo tenga buen formato y que nada se repita.
 - `historial.json` y `historial_largos.json`: lo que ya se publicó, para no repetir.
 - `config.json`: voz (Marcelo), velocidad, hashtags, listas de reproducción, comentarios y cierres.
 
